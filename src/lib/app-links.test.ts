@@ -74,11 +74,17 @@ describe('assetlinks.json', () => {
   });
 });
 
-describe('netlify.toml', () => {
-  it('serves the association file as JSON', () => {
-    const toml = readFileSync(path.join(__dirname, '../../netlify.toml'), 'utf8');
-    expect(toml).toMatch(
-      /for = "\/\.well-known\/apple-app-site-association"\s*\[headers\.values\]\s*Content-Type = "application\/json"/,
+describe('next.config.mjs', () => {
+  it('serves the association file as JSON', async () => {
+    // A plain .mjs file with no type declarations: name it through a variable
+    // so the type checker takes the shape below instead of failing the import.
+    const configPath = '../../next.config.mjs';
+    const { default: config } = (await import(configPath)) as {
+      default: { headers: () => Promise<{ source: string; headers: { key: string; value: string }[] }[]> };
+    };
+    const rule = (await config.headers()).find(
+      (h) => h.source === '/.well-known/apple-app-site-association',
     );
+    expect(rule?.headers).toContainEqual({ key: 'Content-Type', value: 'application/json' });
   });
 });
