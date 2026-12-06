@@ -173,6 +173,9 @@ export type AttireWear = 'all' | 'women' | 'men';
 /** How the men wear it: a suit in the colour, a blazer in it with cream trousers, or a black suit with the colour as accents. */
 export type AttireMen = 'suit' | 'blazer' | 'black';
 export const ATTIRE_MEN: readonly AttireMen[] = ['suit', 'blazer', 'black'];
+/** How the women wear it: a gown in the colour, a kitenge dress led by it, a modest dress with a matching hijab, or a black dress with the colour on the sash and headwrap. */
+export type AttireWomen = 'gown' | 'kitenge' | 'modest' | 'accent';
+export const ATTIRE_WOMEN: readonly AttireWomen[] = ['gown', 'kitenge', 'modest', 'accent'];
 /** One celebration colour: swatch, names in both languages, who wears it, how the men wear it, optional outfit photo. */
 export interface Attire {
   hex: string;
@@ -181,12 +184,22 @@ export interface Attire {
   photo: string | null;
   wear: AttireWear;
   men: AttireMen;
+  women: AttireWomen;
+  /** Whether guests who come as a couple see a matching look (only for a colour everyone wears). */
+  couple: boolean;
 }
 export function attireWear(v: unknown): AttireWear {
   return v === 'women' || v === 'men' ? v : 'all';
 }
 export function attireMen(v: unknown): AttireMen {
   return v === 'blazer' || v === 'black' ? v : 'suit';
+}
+export function attireWomen(v: unknown): AttireWomen {
+  return v === 'kitenge' || v === 'modest' || v === 'accent' ? v : 'gown';
+}
+/** Absent (designs saved before couples had a look) means yes. */
+export function attireCouple(v: unknown): boolean {
+  return v !== false;
 }
 /** One "A note for our guests" row. */
 export interface Note {
@@ -506,6 +519,10 @@ export interface Strings {
   women: string;
   /** Captions under the men's library photographs, by AttireMen. */
   menLook: Record<AttireMen, string>;
+  /** Captions under the women's library photographs, by AttireWomen. */
+  womenLook: Record<AttireWomen, string>;
+  couples: string;
+  coupleLook: string;
   viewFull: string;
   viewLess: string;
   notesLead: string;
@@ -676,6 +693,9 @@ export const STR: Record<Lang, Strings> = {
     men: 'Wanaume',
     women: 'Wanawake',
     menLook: { suit: 'Suti ya rangi hiyo', blazer: 'Blaza ya rangi hiyo, suruali ya krimu', black: 'Suti nyeusi, rangi kwenye tai' },
+    womenLook: { gown: 'Gauni la rangi hiyo', kitenge: 'Kitenge chenye rangi hiyo', modest: 'Gauni refu na hijabu ya rangi hiyo', accent: 'Gauni jeusi, rangi kwenye mkanda na kilemba' },
+    couples: 'Wenzi',
+    coupleLook: 'Mkivaa pamoja kwa rangi hiyo',
     viewFull: 'Ona ratiba kamili',
     viewLess: 'Ficha ratiba',
     notesLead: 'Mambo ya kujua',
@@ -858,6 +878,9 @@ export const STR: Record<Lang, Strings> = {
     men: 'Men',
     women: 'Women',
     menLook: { suit: 'Suit in the colour', blazer: 'Blazer in the colour, cream trousers', black: 'Black suit, the colour on the tie' },
+    womenLook: { gown: 'Gown in the colour', kitenge: 'Kitenge led by the colour', modest: 'Long dress and hijab in the colour', accent: 'Black dress, the colour on the sash and headwrap' },
+    couples: 'Couples',
+    coupleLook: 'Matching in the colour',
     viewFull: 'View full programme',
     viewLess: 'Show less',
     notesLead: 'Good to know',
@@ -1160,10 +1183,10 @@ export function attireOf(d: InviteDesign): Attire[] {
   if (d.attire.length > 0) {
     return d.attire.map((a) => {
       const auto = colourName(a.hex);
-      return { hex: hex(a.hex), en: a.en || auto.en, sw: a.sw || auto.sw, photo: a.photo, wear: attireWear(a.wear), men: attireMen(a.men) };
+      return { hex: hex(a.hex), en: a.en || auto.en, sw: a.sw || auto.sw, photo: a.photo, wear: attireWear(a.wear), men: attireMen(a.men), women: attireWomen(a.women), couple: attireCouple(a.couple) };
     });
   }
-  return d.dress.map((c) => ({ hex: hex(c), ...colourName(c), photo: null, wear: 'all' as const, men: 'suit' as const }));
+  return d.dress.map((c) => ({ hex: hex(c), ...colourName(c), photo: null, wear: 'all' as const, men: 'suit' as const, women: 'gown' as const, couple: true }));
 }
 
 /** The guest notes to show, in one language: the couple's rows, or the defaults. */
@@ -1598,7 +1621,7 @@ export function normalise(input: Partial<InviteDesign> | null | undefined, fallb
     rsvpBy: src.rsvpBy ?? '',
     ratiba: src.ratiba ?? [],
     dress: src.dress ?? [],
-    attire: (src.attire ?? []).map((a) => ({ hex: a.hex, sw: a.sw ?? '', en: a.en ?? '', photo: a.photo ?? null, wear: attireWear(a.wear), men: attireMen(a.men) })),
+    attire: (src.attire ?? []).map((a) => ({ hex: a.hex, sw: a.sw ?? '', en: a.en ?? '', photo: a.photo ?? null, wear: attireWear(a.wear), men: attireMen(a.men), women: attireWomen(a.women), couple: attireCouple(a.couple) })),
     story: src.story ?? [],
     notes: (src.notes ?? []).map((n) => ({ sw: n.sw ?? '', en: n.en ?? '', bodySw: n.bodySw ?? '', bodyEn: n.bodyEn ?? '' })),
     michango: { mpesa: '', tigo: '', airtel: '', name: '', ...(src.michango ?? {}) },

@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ATTIRE_LIBRARY, LOOK_BY_NAME, LOOK_VARIANTS, libraryImage, libraryLook, menVariant } from './attire-library';
+import { ATTIRE_LIBRARY, LOOK_BY_NAME, LOOK_VARIANTS, libraryImage, libraryLook, menVariant, womenVariant } from './attire-library';
 import { NAMED_COLOURS } from './wcz';
 
 describe('attire library', () => {
-  it('has all four photographs on disk for every look', () => {
+  it('has all eight photographs on disk for every look', () => {
     for (const l of ATTIRE_LIBRARY) {
       for (const v of LOOK_VARIANTS) {
         expect(existsSync(path.join(process.cwd(), 'public', libraryImage(l, v))), `${l.key} ${v}`).toBe(true);
@@ -18,6 +18,14 @@ describe('attire library', () => {
     expect(menVariant('blazer')).toBe('men-blazer');
     expect(menVariant('black')).toBe('men-black');
     expect(libraryImage(libraryLook('#2E8B57'), menVariant('black'))).toBe('/attire/emerald-men-black.webp');
+  });
+
+  it("picks the women's photograph from how the row says the women wear it", () => {
+    expect(womenVariant('gown')).toBe('women');
+    expect(womenVariant('kitenge')).toBe('women-kitenge');
+    expect(womenVariant('modest')).toBe('women-modest');
+    expect(womenVariant('accent')).toBe('women-accent');
+    expect(libraryImage(libraryLook('#B22222'), 'couple')).toBe('/attire/red-couple.webp');
   });
 
   it('dresses every named colour in a look that exists', () => {

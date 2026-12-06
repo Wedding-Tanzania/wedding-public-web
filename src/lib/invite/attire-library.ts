@@ -18,11 +18,23 @@ import { NAMED_COLOURS, hex } from './wcz';
  * naming the swatches use) and that name picks the look, so "Mint" dresses
  * in sage and "Maroon" in burgundy rather than whatever is nearest in raw RGB.
  */
-import type { AttireMen } from './wcz';
+import type { AttireMen, AttireWomen } from './wcz';
 
-/** The four photographs of a look. */
-export type LookVariant = 'women' | 'men-suit' | 'men-blazer' | 'men-black';
-export const LOOK_VARIANTS: readonly LookVariant[] = ['women', 'men-suit', 'men-blazer', 'men-black'];
+/**
+ * The eight photographs of a look: four women's looks (the gown is the
+ * original `women`), the three men's looks, and a couple side by side in
+ * matching outfits. The kitenge, modest, accent and couple photographs were
+ * added 2026-12-06 (Figma generate_image, gpt-image-2.5-flare, same plain
+ * cream background) when Francis asked for more ways to wear a colour and a
+ * look for guests who come as a couple.
+ */
+export type LookVariant = 'women' | 'women-kitenge' | 'women-modest' | 'women-accent' | 'men-suit' | 'men-blazer' | 'men-black' | 'couple';
+export const LOOK_VARIANTS: readonly LookVariant[] = ['women', 'women-kitenge', 'women-modest', 'women-accent', 'men-suit', 'men-blazer', 'men-black', 'couple'];
+
+/** The women's photograph for how a row says the women wear the colour. */
+export function womenVariant(women: AttireWomen): LookVariant {
+  return women === 'kitenge' ? 'women-kitenge' : women === 'modest' ? 'women-modest' : women === 'accent' ? 'women-accent' : 'women';
+}
 
 /** The men's photograph for how a row says the men wear the colour. */
 export function menVariant(men: AttireMen): LookVariant {
