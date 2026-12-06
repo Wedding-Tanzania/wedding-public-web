@@ -1,19 +1,22 @@
 'use client';
 
 import { STR, type Attire as AttireRow, type Lang } from '@/lib/invite/wcz';
-import { libraryImage, libraryLook, menVariant, type LookVariant } from '@/lib/invite/attire-library';
+import { libraryImage, libraryLook, menVariant, womenVariant, type LookVariant } from '@/lib/invite/attire-library';
 import { Photo } from './Photo';
 import { labelStyle, usePal } from './palette';
 
 /**
- * "Celebration colours", the women and the men apart. For every colour the
- * couple picked: the women's group shows a woman dressed in it and the men's
- * group a man dressed the way the couple chose (a suit in the colour, a
- * blazer in it with cream trousers, or a black suit with the colour on the
- * tie), each from the photo library unless the couple uploaded their own
- * outfit photo for that colour. A colour marked for the women only, or the
- * men only, appears in that group alone. Guests see real people in the
- * colour, which is what they need to shop for an outfit.
+ * "Celebration colours", the women, the men and couples apart. For every
+ * colour the couple picked: the women's group shows a woman dressed the way
+ * the couple chose (a gown, a kitenge, a modest dress with hijab, or a black
+ * dress with the colour on the sash and headwrap), the men's group a man
+ * dressed the way they chose (a suit in the colour, a blazer in it with cream
+ * trousers, or a black suit with the colour on the tie), each from the photo
+ * library unless the couple uploaded their own outfit photo for that colour.
+ * A colour everyone wears also shows guests who come as a couple a matching
+ * look, unless the couple turned that off. A colour marked for the women
+ * only, or the men only, appears in that group alone. Guests see real people
+ * in the colour, which is what they need to shop for an outfit.
  */
 export function Attire({ items, lang, note }: { items: AttireRow[]; lang: Lang; note: string }) {
   const P = usePal();
@@ -21,9 +24,11 @@ export function Attire({ items, lang, note }: { items: AttireRow[]; lang: Lang; 
   const nameOf = (a: AttireRow) => (lang === 'sw' ? a.sw : a.en) || a.en || a.sw;
   const names = items.map(nameOf).filter(Boolean);
   const sub = names.length > 2 ? `${names.slice(0, -1).join(', ')} ${lang === 'sw' ? 'na' : 'and'} ${names[names.length - 1]}` : names.join(lang === 'sw' ? ' na ' : ' and ');
-  const groups: { key: 'women' | 'men'; title: string; rows: AttireRow[]; variant: (a: AttireRow) => LookVariant; caption: (a: AttireRow) => string | null }[] = [
-    { key: 'women', title: S.women, rows: items.filter((a) => a.wear !== 'men'), variant: () => 'women', caption: () => null },
-    { key: 'men', title: S.men, rows: items.filter((a) => a.wear !== 'women'), variant: (a) => menVariant(a.men), caption: (a) => S.menLook[a.men] },
+  const groups: { key: 'women' | 'men' | 'couples'; title: string; rows: AttireRow[]; variant: (a: AttireRow) => LookVariant; caption: (a: AttireRow) => string | null; own: boolean }[] = [
+    { key: 'women', title: S.women, rows: items.filter((a) => a.wear !== 'men'), variant: (a) => womenVariant(a.women), caption: (a) => (a.women === 'gown' ? null : S.womenLook[a.women]), own: true },
+    { key: 'men', title: S.men, rows: items.filter((a) => a.wear !== 'women'), variant: (a) => menVariant(a.men), caption: (a) => S.menLook[a.men], own: true },
+    // A couple's own outfit photo is one person's look, so couples always see the library pair.
+    { key: 'couples', title: S.couples, rows: items.filter((a) => a.wear === 'all' && a.couple), variant: () => 'couple', caption: () => S.coupleLook, own: false },
   ];
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 26 }}>
@@ -37,7 +42,7 @@ export function Attire({ items, lang, note }: { items: AttireRow[]; lang: Lang; 
               <h3 style={{ ...labelStyle(P, 11, 0.22, P.ink_(70)), margin: 0, fontWeight: 600 }}>{g.title}</h3>
               <div data-dress-looks={g.key} style={{ display: 'grid', gridTemplateColumns: two ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 220px)', justifyContent: 'center', gap: '22px 16px', width: '100%', maxWidth: 420 }}>
                 {g.rows.map((a, i) => {
-                  const own = a.photo !== null && a.photo !== '';
+                  const own = g.own && a.photo !== null && a.photo !== '';
                   const look = libraryLook(a.hex);
                   const variant = g.variant(a);
                   const caption = g.caption(a);
