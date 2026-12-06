@@ -83,8 +83,13 @@ jobs:
         env:
           REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
         run: |
+          # nginx sends plain http to https (301), so ask the origin over https
+          # with --resolve: same certificate check, no Cloudflare cache.
+          o="--resolve wedding.co.tz:443:$REMOTE_HOST"
           for i in 1 2 3 4 5 6; do
-            if curl -fsS -H "Host: wedding.co.tz" "http://$REMOTE_HOST/attire/navy-women.webp" -o /dev/null && curl -fsS -H "Host: wedding.co.tz" "http://$REMOTE_HOST/" | grep -q "Wedding by Lockwood"; then echo ready; exit 0; fi
+            if curl -fsS $o https://wedding.co.tz/attire/navy-women.webp -o /dev/null \
+              && curl -fsS $o https://wedding.co.tz/invite-art/v1/t150-thumb.webp -o /dev/null \
+              && curl -fsS $o https://wedding.co.tz/ | grep -q "Wedding by Lockwood"; then echo ready; exit 0; fi
             sleep 5
           done
           echo "::error::the origin did not serve the new build"; exit 1
