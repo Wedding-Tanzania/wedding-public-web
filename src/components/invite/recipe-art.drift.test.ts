@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
  * edited. Copy it here after a change and update RECIPE_ART_SHA256 in both
  * repos' tests.
  */
-const RECIPE_ART_SHA256 = '7725f3cc14ca1ffcd53d17f83e1ebc6f82679261f49cb6b4847af5090c9d6fc6';
+const RECIPE_ART_SHA256 = 'f442984c381180fcf7e3562d9e1f756fad304bfa1cfc1ad4c72b6f6c9db35c99';
 const SELF = resolve(process.cwd(), 'src/components/invite/recipe-art.tsx');
 
 describe('recipe-art.tsx stays the same file in both repos', () => {

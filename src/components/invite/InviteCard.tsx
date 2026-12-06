@@ -31,7 +31,7 @@ import {
 } from '@/lib/invite/wcz';
 
 /**
- * The 123 card templates (23 drawn in code, 100 on artwork) and five gate-pass styles, as one component that
+ * The 150 card templates (23 drawn in code, 127 on artwork) and five gate-pass styles, as one component that
  * renders the same 1080 x 1350 card in the browser (scaled by ScaledCard)
  * and in next/og for the PNG guests download and WhatsApp shows.
  *

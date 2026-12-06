@@ -1,5 +1,5 @@
 /*
- * The artwork templates (t24 to t123): a Canva background with the couple's
+ * The artwork templates (t24 to t150): a Canva background with the couple's
  * text and photos laid into the plain area the art leaves free.
  *
  * SHARED FILE. The same bytes live in wedding-couple-app
@@ -84,7 +84,9 @@ export function recipeFit(text: string, width: number, max: number, font: string
 const PASS_H = 260;
 const VENUE_H = 132;
 /** The least height the names and the date are given. */
-const MIN_TEXT_H = 330;
+const MIN_TEXT_H = 230;
+/** A photo layout needs room for the photo too (about 260 px of it) above the names. */
+const MIN_PHOTO_H = 470;
 
 /** The text area: the plain zone, inset, above the pass (and the venue lines). */
 export function recipeContent(r: RecipeShape, passTop: number, venues: number): RecipeBox & { venueTop: number; lifted: boolean } {
@@ -105,8 +107,9 @@ export function recipeContent(r: RecipeShape, passTop: number, venues: number): 
   const bottom = venues > 0 ? venueTop - 12 : floor;
   // Too little plain room (a short zone with venues and a dress row): the text
   // rises over the art on a soft panel rather than being squeezed.
-  const lifted = bottom - top < MIN_TEXT_H;
-  if (lifted) top = bottom - MIN_TEXT_H;
+  const min = r.comp.startsWith('photo') ? MIN_PHOTO_H : MIN_TEXT_H;
+  const lifted = bottom - top < min;
+  if (lifted) top = bottom - min;
   return { left: Math.min(left, RECIPE_W - width - 60), top, width, height: bottom - top, venueTop, lifted };
 }
 

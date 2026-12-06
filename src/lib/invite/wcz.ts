@@ -48,7 +48,7 @@ export interface Template {
   inkOn?: 'panel';
   /** Gallery shelf: the 23 drawn-in-code templates are "classic". */
   collection: InviteCollection;
-  /** An artwork template (t24 to t123): Canva background plus the recipe layout. */
+  /** An artwork template (t24 to t150): Canva background plus the recipe layout. */
   recipe?: InviteRecipe;
 }
 
