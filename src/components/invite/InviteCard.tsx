@@ -2,6 +2,8 @@ import { Children, Fragment, cloneElement, isValidElement, type CSSProperties, t
 import { ICON_PATHS, isIconName } from '@/lib/invite/icons';
 import { placeSlot, type PlacedPhoto } from '@/lib/invite/photo';
 import type { QrPath } from '@/lib/invite/qr';
+import { inviteArtPath } from '@wedding/shared-types';
+import { RECIPE_FONTS, RecipeArt, recipePassTop } from './recipe-art';
 import {
   DRESS_BANDS,
   DRESS_STACK_PER_ROW,
@@ -29,7 +31,7 @@ import {
 } from '@/lib/invite/wcz';
 
 /**
- * The 23 card templates and five gate-pass styles, as one component that
+ * The 150 card templates (23 drawn in code, 127 on artwork) and five gate-pass styles, as one component that
  * renders the same 1080 x 1350 card in the browser (scaled by ScaledCard)
  * and in next/og for the PNG guests download and WhatsApp shows.
  *
@@ -77,6 +79,8 @@ export interface InviteCardProps {
   placeholders?: boolean;
   /** Browser-only niceties the image renderer would ignore or reject. */
   web?: boolean;
+  /** Artwork templates: the background's source (a data URL in the image renderer). Defaults to the site's own file. */
+  artSrc?: (tplId: string) => string | null;
 }
 
 export const CARD_W = 1080;
@@ -1218,7 +1222,29 @@ export function InviteCard(props: InviteCardProps) {
 
 
     default:
-      body = null;
+      body = t.recipe
+        ? RecipeArt({
+            r: t.recipe,
+            artSrc: props.artSrc ? props.artSrc(t.id) : inviteArtPath(t.id),
+            names: { a, b },
+            words: { host: w.host, invite: w.invite, verse: w.verse, verseRef: w.verseRef },
+            date: { weekday: dt.weekday, long: dt.long, day: dt.day, month: dt.month, year: dt.year },
+            loneTime: loneTime ? tm : '',
+            venueCount: vrows.length,
+            venueBand: venueBand(venueInk),
+            colors: { bg: th.bg, ink: th.ink, accent: th.accent, panel: th.panel, accBg: th.accBg },
+            fonts: { display: RECIPE_FONTS[t.recipe.font] ?? sans, body: sans, label: lf },
+            nw: th.nw,
+            upper: th.upper,
+            passTop: cover ? CARD_H : recipePassTop(t.recipe) - lift,
+            mix,
+            alpha,
+            photo: (key, pos, shape) => {
+              const rr = shape === 'circle' ? pos.width / 2 : shape === 'arch' ? pos.width / 2 : 6;
+              return slot(key, pos, { radius: shape === 'arch' ? [rr, rr, 6, 6] : [rr, rr, rr, rr], iconSize: 72 });
+            },
+          })
+        : null;
   }
 
   // ===== Gate passes =====
@@ -1292,21 +1318,24 @@ export function InviteCard(props: InviteCardProps) {
     </div>
   );
 
+  /** The pass's distance from the card edges: the classics all use 90 / 90 / 80, an artwork template its own. */
+  const pg = t.recipe ? t.recipe.pass : { left: 90, right: 90, bottom: 80 };
+  const passW = CARD_W - pg.left - pg.right;
   let pass: ReactNode = null;
   if (!cover) {
     if (t.pass === 'card') {
       const b = DRESS_BANDS.card;
       pass = hasDress ? (
         // The same banner, taller: the QR and the text in a row with less padding, the dress row under them.
-        <div style={col({ position: 'absolute', left: 90, right: 90, top: CARD_H - 80 - b.height - lift, height: b.height + lift, padding: '0 40px', borderRadius: 24, backgroundColor: th.panel, color: th.pink, border: `2px solid ${pink(10)}` })}>
+        <div style={col({ position: 'absolute', left: pg.left, right: pg.right, top: CARD_H - pg.bottom - b.height - lift, height: b.height + lift, padding: '0 40px', borderRadius: 24, backgroundColor: th.panel, color: th.pink, border: `2px solid ${pink(10)}` })}>
           <div style={box({ flex: 1, minHeight: 0, alignItems: 'center', gap: 40 })}>
             {qrBox(196, 12)}
             {passText({ label: pink(68), strong: th.pink, muted: pink(70), faint: pink(62) })}
           </div>
-          {dressRow({ label: pink(68), name: pink(72), edge: pink(26), rule: pink(14) }, 900 - 4 - 80, b.strip)}
+          {dressRow({ label: pink(68), name: pink(72), edge: pink(26), rule: pink(14) }, passW - 4 - 80, b.strip)}
         </div>
       ) : (
-        <div style={abs({ left: 90, right: 90, top: CARD_H - 80 - 260, height: 260, alignItems: 'center', gap: 40, padding: '0 40px', borderRadius: 24, backgroundColor: th.panel, color: th.pink, border: `2px solid ${pink(10)}` })}>
+        <div style={abs({ left: pg.left, right: pg.right, top: CARD_H - pg.bottom - 260, height: 260, alignItems: 'center', gap: 40, padding: '0 40px', borderRadius: 24, backgroundColor: th.panel, color: th.pink, border: `2px solid ${pink(10)}` })}>
           {qrBox(196, 12)}
           {passText({ label: pink(68), strong: th.pink, muted: pink(70), faint: pink(62) })}
         </div>
@@ -1331,9 +1360,9 @@ export function InviteCard(props: InviteCardProps) {
       const b = DRESS_BANDS.glass;
       const glassText = passText({ label: th.accent, strong: th.ink, muted: alpha(th.ink, 84), faint: alpha(th.ink, 78) });
       const glassBox: CSSProperties = {
-        left: 90,
-        right: 90,
-        top: CARD_H - 80 - b.height - lift,
+        left: pg.left,
+        right: pg.right,
+        top: CARD_H - pg.bottom - b.height - lift,
         height: b.height + lift,
         padding: '0 40px 0 32px',
         borderRadius: 24,
@@ -1348,14 +1377,14 @@ export function InviteCard(props: InviteCardProps) {
             {qrBox(196, 12)}
             {glassText}
           </div>
-          {dressRow({ label: th.accent, name: alpha(th.ink, 84), edge: alpha(th.ink, 40), rule: alpha(th.ink, 22) }, 900 - 4 - 72, b.strip)}
+          {dressRow({ label: th.accent, name: alpha(th.ink, 84), edge: alpha(th.ink, 40), rule: alpha(th.ink, 22) }, passW - 4 - 72, b.strip)}
         </div>
       ) : (
         <div
           style={abs({
-            left: 90,
-            right: 90,
-            top: CARD_H - 80 - 260,
+            left: pg.left,
+            right: pg.right,
+            top: CARD_H - pg.bottom - 260,
             height: 260,
             alignItems: 'center',
             gap: 40,

@@ -109,7 +109,7 @@ export function MoreFeatures() {
               Kadi · invitation cards
             </span>
             <span className="font-sans text-2xl font-bold leading-tight text-ink-1">
-              23 card designs, each with its own QR
+              150 card designs, each with its own QR
             </span>
             <p className={tileBody}>
               Single or double cards, in Kiswahili or English, with your photos and colours. Every

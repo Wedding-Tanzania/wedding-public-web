@@ -8,6 +8,9 @@
  * `mix()` and every view gets plain hex values.
  */
 
+import { INVITE_RECIPES, type InviteCollection, type InviteRecipe } from '@wedding/shared-types';
+import { recipeSlots, recipeVenueBox } from '@/components/invite/recipe-art';
+
 export type Lang = 'sw' | 'en';
 export type Faith = 'church' | 'nikah' | 'civil';
 
@@ -43,6 +46,10 @@ export interface Template {
   fit: { st?: [number, number]; ol?: [number, number]; pad?: number };
   /** Ticket text sits on the panel, not the background. */
   inkOn?: 'panel';
+  /** Gallery shelf: the 23 drawn-in-code templates are "classic". */
+  collection: InviteCollection;
+  /** An artwork template (t24 to t150): Canva background plus the recipe layout. */
+  recipe?: InviteRecipe;
 }
 
 const T = (
@@ -56,7 +63,24 @@ const T = (
   type: Template['type'],
   slots: Slot[],
   fit: Template['fit'],
-): Template => ({ id, no: '', name, en, kind, mode, pass, pal, type, slots, fit });
+): Template => ({ id, no: '', name, en, kind, mode, pass, pal, type, slots, fit, collection: 'classic' });
+
+/** An artwork template from the shared catalogue (same mapping as the couple app). */
+const fromRecipe = (r: InviteRecipe): Template => ({
+  id: r.id,
+  no: '',
+  name: r.name,
+  en: r.en,
+  kind: r.comp.startsWith('photo') ? 'photo' : 'type',
+  mode: r.mode,
+  pass: r.pass.style,
+  pal: { ...r.pal },
+  type: { nw: r.font === 'manrope' ? 300 : 400, upper: false },
+  slots: recipeSlots(r).map((x) => ({ key: x.key, w: x.w, h: x.h, shape: x.shape === 'circle' ? 'circle' : x.shape === 'arch' ? 'arch' : 'rect' })),
+  fit: { ol: [900, 80] },
+  collection: r.collection,
+  recipe: r,
+});
 
 export const TEMPLATES: Template[] = [
   T('t01', 'Kitani', 'Linen', 'type', 'light', 'card', { bg: '#F1EADB', ink: '#1F2A1A', accent: '#4F6A42', panel: '#FFFFFF' }, { nw: 300, upper: false }, [], { st: [900, 150] }),
@@ -83,6 +107,8 @@ export const TEMPLATES: Template[] = [
   T('t22', 'Safari', 'Journey', 'type', 'light', 'line', { bg: '#F2F5EE', ink: '#2A3A24', accent: '#B57850', panel: '#FFFFFF' }, { nw: 300, upper: false }, [], { st: [540, 104], pad: 2 }),
   T('t23', 'Albamu', 'Album', 'photo', 'light', 'card', { bg: '#FFFFFF', ink: '#1F2A1A', accent: '#A88D4A', panel: '#F5EFE3' }, { nw: 300, upper: false }, [{ key: 'cover', w: 548, h: 600, shape: 'rect' }, { key: 'second', w: 336, h: 292, shape: 'rect' }, { key: 'third', w: 336, h: 292, shape: 'rect' }], { ol: [900, 84] }),
 ];
+
+TEMPLATES.push(...INVITE_RECIPES.map(fromRecipe));
 
 export const byId: Record<string, Template> = {};
 TEMPLATES.forEach((t, i) => {
@@ -968,8 +994,25 @@ export const PAGES: Record<string, PageRecipe> = {
   t23: R('photo', 'card', 'center', 'cards', 'line', 'mosaic', 'boxes', 'card', 'pill', ['gallery']),
 };
 
+/** An artwork template borrows the web page rhythm of the classic it is laid out like. */
+const PAGE_LIKE: Record<string, string> = {
+  classic: 't01',
+  verse: 't17',
+  datebig: 't07',
+  monogram: 't06',
+  editorial: 't14',
+  'photo-arch': 't03',
+  'photo-circle': 't09',
+  'photo-rect': 't16',
+  'photo-duo': 't10',
+};
+export function recipePageLike(tplId: string): string {
+  const r = byId[tplId]?.recipe;
+  return r ? (PAGE_LIKE[r.comp] ?? 't01') : 't01';
+}
+
 export function page(d: InviteDesign, tplId: string): PageRecipe & { custom: boolean } {
-  const base = PAGES[tplId] ?? (PAGES.t01 as PageRecipe);
+  const base = PAGES[tplId] ?? PAGES[recipePageLike(tplId)] ?? (PAGES.t01 as PageRecipe);
   const o = d.pageOver?.[tplId] ?? {};
   const r = { ...base, ...o };
   const ord = (o.order ?? base.order).filter((k) => SECTION_KEYS.includes(k));
@@ -1330,6 +1373,11 @@ export const VENUE_BOXES: Record<string, VenueBox> = {
   t22: { left: 90, top: 748, width: 560, height: 268, align: 'left', stack: true, fs: [20, 26, 22] },
   t23: band(CARD_BAND),
 };
+
+// The artwork templates: a band above their own pass, inside the art's plain area.
+INVITE_RECIPES.forEach((r) => {
+  VENUE_BOXES[r.id] = recipeVenueBox(r);
+});
 
 export function venueBoxFor(tplId: string): VenueBox {
   return VENUE_BOXES[tplId] ?? (VENUE_BOXES.t01 as VenueBox);

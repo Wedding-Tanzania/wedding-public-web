@@ -5,6 +5,7 @@ import { CARD_H, CARD_W, InviteCard, OG_FONTS, type CardGuest } from '@/componen
 import { placeSlot } from '@/lib/invite/photo';
 import { qrPath } from '@/lib/invite/qr';
 import { templateFor, type InviteDesign, type Lang } from '@/lib/invite/wcz';
+import { inviteArtPath } from '@wedding/shared-types';
 
 const FONT_DIR = join(process.cwd(), 'src/app/_invite-card/fonts');
 
@@ -12,12 +13,32 @@ type Weight = 200 | 300 | 400 | 500 | 600 | 700 | 800;
 const MANROPE: Weight[] = [200, 300, 400, 500, 600, 700, 800];
 const MONO: Weight[] = [400, 500, 700];
 
-let fontCache: Promise<{ name: string; data: Buffer; weight: Weight; style: 'normal' }[]> | null = null;
+type FontEntry = { name: string; data: Buffer; weight: Weight; style: 'normal' | 'italic' };
+let fontCache: Promise<FontEntry[]> | null = null;
 
-/** Manrope 200 to 800 and JetBrains Mono 400/500/700, read once per process. */
-function fonts() {
+/** The artwork templates' display faces: [family, file stem, weight, style]. */
+const DISPLAY: [string, string, Weight, 'normal' | 'italic'][] = [
+  ['Cormorant Garamond', 'cormorant-garamond-latin-400-normal', 400, 'normal'],
+  ['Cormorant Garamond', 'cormorant-garamond-latin-500-normal', 500, 'normal'],
+  ['Cormorant Garamond', 'cormorant-garamond-latin-600-normal', 600, 'normal'],
+  ['Cormorant Garamond', 'cormorant-garamond-latin-400-italic', 400, 'italic'],
+  ['Playfair Display', 'playfair-display-latin-400-normal', 400, 'normal'],
+  ['Playfair Display', 'playfair-display-latin-500-normal', 500, 'normal'],
+  ['Playfair Display', 'playfair-display-latin-600-normal', 600, 'normal'],
+  ['Playfair Display', 'playfair-display-latin-400-italic', 400, 'italic'],
+  ['Great Vibes', 'great-vibes-latin-400-normal', 400, 'normal'],
+];
+
+/** Manrope 200 to 800, JetBrains Mono 400/500/700 and the display faces, read once per process. */
+function fonts(): Promise<FontEntry[]> {
   if (fontCache === null) {
-    fontCache = Promise.all([
+    fontCache = Promise.all<FontEntry>([
+      ...DISPLAY.map(async ([name, file, weight, style]) => ({
+        name,
+        data: await readFile(join(FONT_DIR, `${file}.woff`)),
+        weight,
+        style,
+      })),
       ...MANROPE.map(async (w) => ({
         name: 'Manrope',
         data: await readFile(join(FONT_DIR, `manrope-latin-${w}-normal.woff`)),
@@ -53,6 +74,23 @@ async function photoData(url: string): Promise<string | null> {
   }
 }
 
+/**
+ * An artwork template's background as a data URL, read from the site's own
+ * public folder (no network) and kept for the life of the process. Missing
+ * art leaves the card on its palette colour rather than failing.
+ */
+const artCache = new Map<string, Promise<string | null>>();
+function artData(tplId: string): Promise<string | null> {
+  let hit = artCache.get(tplId);
+  if (hit === undefined) {
+    hit = readFile(join(process.cwd(), 'public', inviteArtPath(tplId)))
+      .then((b) => `data:image/jpeg;base64,${b.toString('base64')}`)
+      .catch(() => null);
+    artCache.set(tplId, hit);
+  }
+  return hit;
+}
+
 export interface InviteImageInput {
   design: InviteDesign;
   guest: CardGuest | null;
@@ -72,7 +110,7 @@ export async function renderInviteImage(input: InviteImageInput): Promise<ImageR
         .filter((u): u is string => typeof u === 'string' && u.length > 0),
     ),
   ];
-  const [loadedFonts, ...datas] = await Promise.all([fonts(), ...urls.map((u) => photoData(u))]);
+  const [loadedFonts, art, ...datas] = await Promise.all([fonts(), t.recipe ? artData(t.id) : Promise.resolve(null), ...urls.map((u) => photoData(u))]);
   const bySrc = new Map<string, string | null>(urls.map((u, i) => [u, datas[i] ?? null]));
 
   return new ImageResponse(
@@ -84,6 +122,7 @@ export async function renderInviteImage(input: InviteImageInput): Promise<ImageR
         qr={qrPath(input.qrText)}
         fonts={OG_FONTS}
         photoSrc={(src) => bySrc.get(src) ?? null}
+        artSrc={() => art}
       />
     ),
     {
