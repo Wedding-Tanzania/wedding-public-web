@@ -13,6 +13,17 @@ const nextConfig = {
       '/rsvp/preview/[id]/card.png': ['./src/app/rsvp/_card-image/fonts/**', './src/app/_invite-card/fonts/**'],
     },
   },
+  async headers() {
+    return [
+      // iOS reads the app site association only when it comes back as JSON, and
+      // the file has no extension to tell the server so. netlify.toml said this
+      // until the move to Core-Server; the standalone server now says it itself.
+      {
+        source: '/.well-known/apple-app-site-association',
+        headers: [{ key: 'Content-Type', value: 'application/json' }],
+      },
+    ];
+  },
   async redirects() {
     return [
       // The App Store screenshots were captured against a local demo database,

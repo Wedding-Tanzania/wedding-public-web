@@ -77,19 +77,37 @@ jobs:
           scp $SSH_OPTS release.tgz "$TARGET:/tmp/wedding-public-web-$REL.tgz"
           ssh $SSH_OPTS "$TARGET" "set -e; mkdir -p $BASE/releases/$REL && tar -xzf /tmp/wedding-public-web-$REL.tgz -C $BASE/releases/$REL && rm /tmp/wedding-public-web-$REL.tgz && ln -sfn $BASE/releases/$REL $BASE/current && pm2 startOrReload $BASE/ecosystem.config.js --only wedding-public-web --update-env && pm2 save >/dev/null && ls -1dt $BASE/releases/* | tail -n +6 | xargs -r rm -rf"
 
-      # Asked of the origin itself (before or after the DNS move), not of the
-      # public name, so a CDN or a stale DNS answer cannot mask a bad release.
+      # Asked of the origin itself (pinned to REMOTE_HOST with --resolve), not of
+      # whatever the public name resolves to, so a CDN or a stale DNS answer
+      # cannot mask a bad release. Over HTTPS: nginx answers plain HTTP with a
+      # 301 to https, which curl -f counts as success and which never holds the
+      # page, so an HTTP probe failed every deploy after certbot was set up.
+      #
+      # Ready means all of: the build manifest of THIS build's id is served (so
+      # it is the new release, not the old process still answering), the home
+      # page renders, and the attire and invite-art libraries are on disk. pm2
+      # runs the app in fork mode, so a reload has a few seconds of 502 while
+      # Next starts; allow up to 3 minutes before calling it failed.
       - name: Readiness check
         env:
           REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
         run: |
-          # nginx sends plain http to https (301), so ask the origin over https
-          # with --resolve: same certificate check, no Cloudflare cache.
-          o="--resolve wedding.co.tz:443:$REMOTE_HOST"
-          for i in 1 2 3 4 5 6; do
-            if curl -fsS $o https://wedding.co.tz/attire/navy-women.webp -o /dev/null \
-              && curl -fsS $o https://wedding.co.tz/invite-art/v1/t150-thumb.webp -o /dev/null \
-              && curl -fsS $o https://wedding.co.tz/ | grep -q "Wedding by Lockwood"; then echo ready; exit 0; fi
+          BUILD_ID="$(cat .next/BUILD_ID)"
+          SITE=wedding.co.tz
+          probe() {
+            curl -sS -o "$2" -w '%{http_code}' --max-time 20 \
+              --resolve "$SITE:443:$REMOTE_HOST" "https://$SITE$1" 2>&1 || true
+          }
+          for i in $(seq 1 36); do
+            m="$(probe "/_next/static/$BUILD_ID/_buildManifest.js" /dev/null)"
+            h="$(probe / home.html)"
+            a="$(probe /attire/navy-women.webp /dev/null)"
+            t="$(probe /invite-art/v1/t150-thumb.webp /dev/null)"
+            if [ "$m" = 200 ] && [ "$h" = 200 ] && [ "$a" = 200 ] && [ "$t" = 200 ] && grep -q "Wedding by Lockwood" home.html; then
+              echo "ready after attempt $i: build $BUILD_ID is live"; exit 0
+            fi
+            echo "attempt $i/36: build manifest $m, home $h, attire $a, invite art $t"
             sleep 5
           done
-          echo "::error::the origin did not serve the new build"; exit 1
+          echo "::error::wedding.co.tz did not serve build $BUILD_ID within 3 minutes (last answers: build manifest $m, home $h, attire $a, invite art $t). Check pm2 logs wedding-public-web on Core-Server; the previous release is still in /srv/wedding-public-web/releases for a rollback."
+          exit 1
