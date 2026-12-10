@@ -1,12 +1,20 @@
-import { Cormorant_Garamond } from 'next/font/google';
+import localFont from 'next/font/local';
 import type { CSSProperties, ReactNode } from 'react';
 import { cardDate, cardDesignFor, partyLine, type InvitationCardView } from '@/lib/card';
 import { cardKindForSeats, cardKindLabel, shownSeats, type CardKind, type DressChip, type VenueRow } from '@/lib/invite/wcz';
 
-const serif = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
+// Committed in src/fonts, not fetched from Google Fonts at build time. One
+// src with a weight range (the file is variable) so the class also sets
+// font-style: normal, as the Google loader did: the card's tagline has an
+// italic utility and has always rendered upright.
+const serif = localFont({
+  src: '../../fonts/cormorant-garamond-latin-wght-normal.woff2',
+  weight: '500 700',
+  style: 'normal',
   display: 'swap',
+  adjustFontFallback: 'Times New Roman',
+  // The latin range Google declared for these files: they hold no other glyphs.
+  declarations: [{ prop: 'unicode-range', value: 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD' }],
 });
 
 /**

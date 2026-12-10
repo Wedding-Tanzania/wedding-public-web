@@ -36,7 +36,7 @@ import { renderInviteImage } from './render';
  * is exactly as before. Set CARD_OUT to a directory to keep the PNGs.
  */
 // The legacy HTML card loads its serif through next/font, which only runs under Next.
-vi.mock('next/font/google', () => ({ Cormorant_Garamond: () => ({ className: 'serif' }) }));
+vi.mock('next/font/local', () => ({ default: () => ({ className: 'serif' }) }));
 
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47];
 const OUT = process.env.CARD_OUT;
