@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { tsh, formatAmountInput, parseAmountInput } from '@/lib/money';
 import { normalizeTzPhone, localDigits, formatLocal, TZ_PHONE_MESSAGE } from '@/lib/phone';
 import { changiaCardCheckout, goToCheckout, payOptions, type PayMethod } from '@/lib/payments';
+import { accountCard, takesPaymentHere, type AccountRail } from '@/lib/couple-accounts';
+import type { PublicCollectionAccount } from '@/lib/invite/types';
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE ?? 'http://localhost:4000/api/v1';
@@ -32,6 +34,8 @@ interface ChangiaContext {
   proofUploadAvailable: boolean;
   /** Card is listed only once the couple's account is active and card is on. */
   paymentMethods?: PayMethod[];
+  /** The couple's own accounts they show to guests. An older API sends none. */
+  accounts?: PublicCollectionAccount[];
 }
 
 interface PledgeResult extends ChangiaContext {
@@ -192,6 +196,40 @@ function ChannelCards({ channels }: { channels: PaymentChannel[] }) {
           </div>
         </div>
       ))}
+    </>
+  );
+}
+
+const ACCOUNT_DOT: Record<AccountRail, string> = {
+  mpesa: 'bg-rails-mpesa',
+  tigo: 'bg-rails-tigo',
+  bank: 'bg-rails-crdb',
+  other: 'bg-brand',
+};
+
+/** The couple's own accounts, each with rows a guest can copy. */
+function AccountCards({ accounts }: { accounts: PublicCollectionAccount[] }) {
+  return (
+    <>
+      {accounts.map((a, i) => {
+        const card = accountCard(a);
+        return (
+          <div
+            key={`${a.kind}-${a.number}-${i}`}
+            className="mt-4 rounded-md border border-bordr bg-linen px-4 py-4"
+          >
+            <span className="rail-chip">
+              <span className={`dot ${ACCOUNT_DOT[card.rail]}`} />
+              {card.title}
+            </span>
+            <div className="mt-3">
+              {card.rows.map((row) => (
+                <CopyRow key={row.label} label={row.label} value={row.value} />
+              ))}
+            </div>
+          </div>
+        );
+      })}
     </>
   );
 }
@@ -591,6 +629,9 @@ export default function ChangiaPage({ params }: { params: { slug: string } }) {
   }
 
   const channels = ctx?.paymentChannels ?? [];
+  // Where the couple asks to be paid directly. The only way to pay for a
+  // wedding that has not switched online payment on.
+  const accounts = ctx?.accounts ?? [];
   // What is still owed, and what the guest has typed over it.
   const owed = result === null ? 0 : (result.outstanding ?? result.pledge.amount);
   const typed = parseAmountInput(sendAmount);
@@ -598,6 +639,9 @@ export default function ChangiaPage({ params }: { params: { slug: string } }) {
   const payWays = ctx === null ? [] : payOptions(ctx.paymentMethods, ctx.stkAvailable);
   const payWith: PayMethod = payWays.includes(payMethod) ? payMethod : (payWays[0] ?? 'mobile_money');
   const byCard = payWith === 'card';
+  // No push and no card: this wedding takes no money on the page. A guest
+  // pledges here and pays the couple on their own accounts.
+  const paysHere = ctx !== null && takesPaymentHere(ctx);
   const errorNote =
     error === null ? null : (
       <p className="rounded-md border border-due/40 bg-due-bg px-3 py-2 text-sm text-due">
@@ -661,8 +705,9 @@ export default function ChangiaPage({ params }: { params: { slug: string } }) {
             {step === 'pledge' && (
               <div className="mt-8 space-y-4">
                 <p className="text-sm text-ink-2">
-                  Tell the couple what you would like to give. You will get your
-                  own reference and the payment details on the next step.
+                  {paysHere || channels.length > 0
+                    ? 'Tell the couple what you would like to give. You will get your own reference and the payment details on the next step.'
+                    : 'Tell the couple what you would like to give. Your pledge is recorded for them, and you pay them directly using their details below.'}
                 </p>
 
                 <label className="block">
@@ -715,7 +760,7 @@ export default function ChangiaPage({ params }: { params: { slug: string } }) {
                   I have already pledged
                 </button>
 
-                {channels.length === 0 ? (
+                {channels.length === 0 && accounts.length === 0 ? (
                   <p className="rounded-md border border-bordr bg-linen px-4 py-4 text-center text-sm text-ink-2">
                     The couple has not finished setting up their payment details
                     yet. Your pledge is still recorded, and they will share the
@@ -727,6 +772,7 @@ export default function ChangiaPage({ params }: { params: { slug: string } }) {
                       Payment details
                     </p>
                     <ChannelCards channels={channels} />
+                    <AccountCards accounts={accounts} />
                     {ctx.ussdShortCode !== undefined && (
                       <p className="mt-4 text-center font-mono text-[11px] text-ink-3">
                         Or dial {ctx.ussdShortCode} on your phone
@@ -957,12 +1003,26 @@ export default function ChangiaPage({ params }: { params: { slug: string } }) {
                   </p>
                 )}
 
-                {channels.length > 0 && (
+                {!paysHere && accounts.length > 0 && (
+                  <p className="rounded-md border border-bordr bg-linen px-4 py-4 text-sm text-ink-1">
+                    This page does not take payments for this wedding. Send your
+                    contribution to one of the couple&apos;s accounts below, and
+                    they will record it against your name.
+                  </p>
+                )}
+                {!paysHere && channels.length === 0 && accounts.length === 0 && (
+                  <p className="rounded-md border border-bordr bg-linen px-4 py-4 text-center text-sm text-ink-2">
+                    The couple will share their payment details with you.
+                  </p>
+                )}
+
+                {(channels.length > 0 || accounts.length > 0) && (
                   <div>
                     <p className="text-xs uppercase tracking-[0.08em] text-ink-3">
-                      Or send it yourself
+                      {paysHere ? 'Or send it yourself' : 'Payment details'}
                     </p>
                     <ChannelCards channels={channels} />
+                    <AccountCards accounts={accounts} />
                     {ctx.ussdShortCode !== undefined && (
                       <p className="mt-4 text-center font-mono text-[11px] text-ink-3">
                         Or dial {ctx.ussdShortCode} on your phone
