@@ -30,7 +30,9 @@ export interface AccountCard {
 /** One account as the page shows it: a heading and the rows a guest copies. */
 export function accountCard(a: PublicCollectionAccount): AccountCard {
   const k = KIND[a.kind] ?? KIND.other;
-  const own = a.kind === 'bank' ? (a.bankName ?? a.label) : a.kind === 'other' ? a.label : '';
+  // The couple's own name for it first ("Selcom Lipa Namba"), as their SMS
+  // says it, so two accounts of one kind can be told apart.
+  const own = a.label.trim() !== '' ? a.label : a.kind === 'bank' ? (a.bankName ?? '') : '';
   const rows: { label: string; value: string }[] = [];
   if (a.accountName.trim() !== '') rows.push({ label: k.name, value: a.accountName.trim() });
   rows.push({ label: k.number, value: a.number });

@@ -30,6 +30,12 @@ describe('accountCard', () => {
     expect(card.rows).toEqual([{ label: 'Account number', value: '0150' }]);
   });
 
+  it("tells two accounts of one kind apart by the couple's own label", () => {
+    expect(accountCard({ ...base, kind: 'lipa_namba', label: 'Selcom Lipa Namba', number: '556677' }).title).toBe('SELCOM LIPA NAMBA');
+    expect(accountCard({ ...base, kind: 'lipa_namba', label: 'Mixx by Yas Lipa Namba', number: '778899' }).title).toBe('MIXX BY YAS LIPA NAMBA');
+    expect(accountCard({ ...base, kind: 'bank', label: 'CRDB ya Bwana harusi', number: '0150', bankName: 'CRDB' }).title).toBe('CRDB YA BWANA HARUSI');
+  });
+
   it('calls a Lipa Namba what it is', () => {
     expect(accountCard({ ...base, kind: 'lipa_namba', number: '556677' }).rows).toEqual([{ label: 'Lipa Namba', value: '556677' }]);
   });
