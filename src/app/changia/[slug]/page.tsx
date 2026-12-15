@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { tsh, formatAmountInput, parseAmountInput } from '@/lib/money';
 import { normalizeTzPhone, localDigits, formatLocal, TZ_PHONE_MESSAGE } from '@/lib/phone';
+import { LookupCodeNote } from './LookupCodeNote';
 import { changiaCardCheckout, goToCheckout, payOptions, type PayMethod } from '@/lib/payments';
 import { accountCard, takesPaymentHere, type AccountRail } from '@/lib/couple-accounts';
 import type { PublicCollectionAccount } from '@/lib/invite/types';
@@ -308,6 +309,8 @@ export default function ChangiaPage({ params }: { params: { slug: string } }) {
 
   const [lookupPhone, setLookupPhone] = useState('');
   const [code, setCode] = useState('');
+  // Counts code requests, so the wait before another one starts over each time.
+  const [codeRequests, setCodeRequests] = useState(0);
   const [pushState, setPushState] = useState<'idle' | 'sent' | 'in_flight'>('idle');
   const [sendAmount, setSendAmount] = useState('');
   const [sentAmount, setSentAmount] = useState(0);
@@ -546,6 +549,8 @@ export default function ChangiaPage({ params }: { params: { slug: string } }) {
         setError('We could not send a code just now. Please try again.');
         return;
       }
+      setCode('');
+      setCodeRequests((n) => n + 1);
       setStep('lookup-code');
     } catch {
       setError('We could not reach the server. Please check your connection.');
@@ -792,8 +797,8 @@ export default function ChangiaPage({ params }: { params: { slug: string } }) {
             {step === 'lookup-phone' && (
               <div className="mt-8 space-y-4">
                 <p className="text-sm text-ink-2">
-                  Enter the number you pledged with and we will text you a
-                  six-digit code.
+                  Enter the number you pledged with. If it has an open pledge,
+                  we will text you a six-digit code.
                 </p>
                 <label className="block">
                   <span className={labelClass}>Your phone number</span>
@@ -821,9 +826,12 @@ export default function ChangiaPage({ params }: { params: { slug: string } }) {
 
             {step === 'lookup-code' && (
               <div className="mt-8 space-y-4">
-                <p className="text-sm text-ink-2">
-                  We sent a code to {lookupPhone}. Enter it to see your pledge.
-                </p>
+                <LookupCodeNote
+                  key={codeRequests}
+                  phone={lookupPhone}
+                  busy={busy}
+                  onResend={() => void startLookup()}
+                />
                 <label className="block">
                   <span className={labelClass}>Six-digit code</span>
                   <input
