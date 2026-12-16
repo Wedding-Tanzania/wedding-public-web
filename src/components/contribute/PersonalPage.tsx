@@ -16,6 +16,7 @@ import {
   type StartedPayment,
 } from '@/lib/contribute';
 import { COPY } from '@/lib/contribute-copy';
+import { forgetTrip, held, hold, rememberTrip, type Active, type Ask } from '@/lib/contribute-held';
 import { formatAmountInput, parseAmountInput, tsh } from '@/lib/money';
 import type { PayMethod } from '@/lib/payments';
 import { normalizeTzPhone } from '@/lib/phone';
@@ -45,41 +46,11 @@ const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? 'http://localhost:4000/api/
 
 type Screen = 'loading' | 'bad' | 'error' | 'home' | 'card' | 'waiting' | 'paid' | 'failed' | 'receipt';
 
-/** What was asked for, kept so it can be asked again. */
-interface Ask {
-  amount: number;
-  method: PayMethod;
-  phone?: string;
-  gift: boolean;
-}
-interface Active extends StartedPayment {
-  ask: Ask;
-}
-
 const POLL_MS = 3_000;
 const POLL_SLOW_MS = 6_000;
 /** Confirming takes seconds. Past this the payer is told so, and shown the way on. */
 const SLOW_AFTER_MS = 25_000;
 const SUGGESTED = ['50,000', '100,000', '200,000'] as const;
-
-/** A reload while the prompt is out comes back to the same payment. */
-const heldKey = (code: string) => `contribute:v1:${code}`;
-function hold(code: string, p: Active | null): void {
-  try {
-    if (p === null) window.sessionStorage.removeItem(heldKey(code));
-    else window.sessionStorage.setItem(heldKey(code), JSON.stringify(p));
-  } catch {
-    // Private mode. The page still works, it only forgets on a reload.
-  }
-}
-function held(code: string): Active | null {
-  try {
-    const raw = window.sessionStorage.getItem(heldKey(code));
-    return raw === null ? null : (JSON.parse(raw) as Active);
-  } catch {
-    return null;
-  }
-}
 
 export function PersonalPage({ code }: { code: string }) {
   const base = `${API_BASE}/contribute/${encodeURIComponent(code)}`;
@@ -157,6 +128,7 @@ export function PersonalPage({ code }: { code: string }) {
         // A card payer may still be typing, or trying a second card in the frame.
         if (state === 'paid' || (screen === 'waiting' && state !== 'waiting')) {
           hold(code, null);
+          forgetTrip(res.data.reference);
           void load();
           show(state === 'paid' ? 'paid' : 'failed');
           return;
@@ -220,6 +192,7 @@ export function PersonalPage({ code }: { code: string }) {
     setProgress(null);
     setWait(res.data.retryAfterSeconds ?? 0);
     if (res.data.status === 'card') {
+      rememberTrip(code, next);
       show('card');
       return;
     }
