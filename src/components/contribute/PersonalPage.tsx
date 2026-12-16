@@ -328,7 +328,7 @@ export function PersonalPage({ code }: { code: string }) {
     if (screen === 'waiting' && active !== null) {
       return (
         <>
-          <Outcome mark={confirming ? 'done' : 'phone'} title={confirming ? (unsure ? t.checking : t.confirming) : t.checkPhone}>
+          <Outcome mark={confirming ? (unsure ? 'clock' : 'done') : 'phone'} title={confirming ? (unsure ? t.checking : t.confirming) : t.checkPhone}>
             {!confirming && (
               <>
                 {t.enterPin(tsh(active.amount))} {active.phoneEnding !== undefined && t.onNumber(active.phoneEnding)}
