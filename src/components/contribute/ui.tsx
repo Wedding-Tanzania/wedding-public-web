@@ -157,7 +157,7 @@ export function SecondButton({ onClick, disabled, children }: { onClick: () => v
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="mt-2.5 min-h-[52px] w-full border border-herb-700 bg-paper px-4 text-base font-semibold text-herb-700 hover:bg-herb-50 disabled:border-ink-4 disabled:text-ink-3"
+      className="mt-2.5 min-h-[54px] w-full border border-herb-700 bg-paper px-4 text-base font-semibold text-herb-700 hover:bg-herb-50 disabled:border-ink-4 disabled:text-ink-3"
     >
       {children}
     </button>

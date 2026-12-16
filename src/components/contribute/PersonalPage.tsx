@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   MAX_AMOUNT,
   MIN_AMOUNT,
@@ -10,6 +10,7 @@ import {
   longDate,
   type ContributeView,
   type Lang,
+  type Payment,
   type PaymentProgress,
   type Reply,
   type StartedPayment,
@@ -20,6 +21,7 @@ import type { PayMethod } from '@/lib/payments';
 import { normalizeTzPhone } from '@/lib/phone';
 import { AboutWedding } from './AboutWedding';
 import { CardFrame } from './CardFrame';
+import { NextSteps, PaymentList, Receipt, useNextSteps } from './Finish';
 import { LinkAgain } from './LinkAgain';
 import { OtherWays } from './OtherWays';
 import {
@@ -41,7 +43,7 @@ import {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? 'http://localhost:4000/api/v1';
 
-type Screen = 'loading' | 'bad' | 'error' | 'home' | 'card' | 'waiting' | 'paid' | 'failed';
+type Screen = 'loading' | 'bad' | 'error' | 'home' | 'card' | 'waiting' | 'paid' | 'failed' | 'receipt';
 
 /** What was asked for, kept so it can be asked again. */
 interface Ask {
@@ -56,6 +58,8 @@ interface Active extends StartedPayment {
 
 const POLL_MS = 3_000;
 const POLL_SLOW_MS = 6_000;
+/** Confirming takes seconds. Past this the payer is told so, and shown the way on. */
+const SLOW_AFTER_MS = 25_000;
 const SUGGESTED = ['50,000', '100,000', '200,000'] as const;
 
 /** A reload while the prompt is out comes back to the same payment. */
@@ -93,6 +97,9 @@ export function PersonalPage({ code }: { code: string }) {
   const [active, setActive] = useState<Active | null>(null);
   const [progress, setProgress] = useState<PaymentProgress | null>(null);
   const [wait, setWait] = useState(0);
+  const [opened, setOpened] = useState<Payment | null>(null);
+  // Set once a payment has sat at "confirming" longer than it should.
+  const [slow, setSlow] = useState(false);
   const t = COPY[lang];
 
   const show = useCallback((next: Screen) => {
@@ -259,6 +266,32 @@ export function PersonalPage({ code }: { code: string }) {
     return show('home');
   }
 
+  const confirming = screen === 'waiting' && (progress?.confirming === true || active?.ask.method === 'card');
+  useEffect(() => {
+    setSlow(false);
+    if (!confirming) return undefined;
+    const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [confirming]);
+
+  const go = useMemo(() => {
+    const home = (): void => {
+      hold(code, null);
+      setGift(false);
+      setPart(false);
+      setAmount('');
+      show('home');
+    };
+    return {
+      home,
+      gift: () => {
+        home();
+        setGift(true);
+      },
+    };
+  }, [code, show]);
+  const steps = useNextSteps(view, t, go, !confirming);
+
   const finishCard = useCallback(() => show('waiting'), [show]);
   const leaveCard = useCallback(() => show('home'), [show]);
 
@@ -302,11 +335,23 @@ export function PersonalPage({ code }: { code: string }) {
         slipBase={v.proofUpload ? base : undefined}
       />
     );
-    const about = <AboutWedding view={v} copy={t} lang={lang} />;
+    const about = (
+      <>
+        <PaymentList
+          payments={v.payments}
+          copy={t}
+          lang={lang}
+          onOpen={(p) => {
+            setOpened(p);
+            show('receipt');
+          }}
+        />
+        <AboutWedding view={v} copy={t} lang={lang} />
+      </>
+    );
     const problem = error !== null && <ErrorText>{error}</ErrorText>;
 
     if (screen === 'waiting' && active !== null) {
-      const confirming = progress?.confirming === true || active.ask.method === 'card';
       return (
         <>
           <Outcome mark={confirming ? 'done' : 'phone'} title={confirming ? t.confirming : t.checkPhone}>
@@ -323,6 +368,16 @@ export function PersonalPage({ code }: { code: string }) {
               { label: t.reference, value: active.reference },
             ]}
           />
+          {confirming && (
+            <>
+              {slow && (
+                <p role="status" className="mt-5 text-[15.5px] leading-relaxed text-ink-1">
+                  {t.slow}
+                </p>
+              )}
+              <NextSteps title={t.next} steps={steps} />
+            </>
+          )}
           {!confirming && (
             <>
               <p role="status" className="mt-5 text-[15.5px] text-ink-2">
@@ -367,35 +422,30 @@ export function PersonalPage({ code }: { code: string }) {
       return (
         <>
           <Outcome mark="done" title={t.thanks(v.firstName)}>
-            {t.haveReceived(couple, tsh(progress.amount))}
+            {t.haveReceived(couple, tsh(progress.amount))} {t.receiptSent}
           </Outcome>
-          <Rows
-            rows={[
-              ...(forPledge
-                ? [
-                    { label: t.pledged, value: tsh(progress.pledged) },
-                    { label: t.receivedSoFar, value: tsh(progress.paid) },
-                    { label: t.stillToPay, value: tsh(progress.balance) },
-                  ]
-                : []),
-              { label: t.reference, value: progress.reference },
-            ]}
-          />
-          <p className="mt-5 text-[15.5px] leading-relaxed text-ink-2">
-            {t.receiptSent} {progress.balance > 0 && t.sameLink}
-          </p>
-          {progress.balance > 0 && (
-            <SecondButton
-              onClick={() => {
-                setPart(true);
-                setAmount('');
-                show('home');
+          {progress.receipt !== undefined && (
+            <Receipt
+              facts={{
+                couple: v.couple,
+                firstName: v.firstName,
+                payment: progress.receipt,
+                ...(forPledge ? { pledge: { pledged: progress.pledged, balance: progress.balance } } : {}),
               }}
-            >
-              {t.more}
-            </SecondButton>
+              copy={t}
+              lang={lang}
+            />
           )}
-          {about}
+          <NextSteps title={t.next} steps={steps} />
+        </>
+      );
+    }
+
+    if (screen === 'receipt' && opened !== null) {
+      return (
+        <>
+          <Receipt facts={{ couple: v.couple, firstName: v.firstName, payment: opened }} copy={t} lang={lang} />
+          <NextSteps title={t.next} steps={steps} />
         </>
       );
     }
