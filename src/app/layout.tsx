@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import './globals.css';
 import { SiteNav } from '@/components/SiteNav';
 import { SiteFooter } from '@/components/SiteFooter';
+import { SiteBeacon } from '@/components/SiteBeacon';
 
 // Fonts are committed in src/fonts (see LICENSE.md there), never fetched from
 // Google Fonts at build time: that fetch failed deploys on 6 and 7 Dec 2026.
@@ -96,6 +97,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteNav />
         {children}
         <SiteFooter />
+        <SiteBeacon />
       </body>
     </html>
   );
