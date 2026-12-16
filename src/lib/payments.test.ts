@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { changiaCardCheckout, goToCheckout, inviteCardCheckout, offersCard, payOptions } from './payments';
+import { goToCheckout, inviteCardCheckout, offersCard, payOptions } from './payments';
 
 const API = 'https://api.test/api/v1';
 const CHECKOUT = 'https://demo.malipopay.co.tz/checkout?ref=ML_SANDBOX_WBL-7Q2K&method=card';
@@ -54,26 +54,7 @@ describe('offersCard and payOptions', () => {
   });
 });
 
-describe('changiaCardCheckout', () => {
-  it('posts the pledge and amount to the card route and hands back the checkout', async () => {
-    const fn = answer(json({ intentId: 'i1', reference: 'WBL-7Q2K', amount: 50_000, outstanding: 150_000, status: 'checkout', checkoutUrl: CHECKOUT }, 202));
-    const r = await changiaCardCheckout(API, 'andrew-franciana', { pledgeId: 'p1', amount: 50_000 });
-    expect(r).toEqual({ ok: true, checkoutUrl: CHECKOUT });
-    const { url, init, body } = sent(fn);
-    expect(url).toBe(`${API}/changia/andrew-franciana/card`);
-    expect(init.method).toBe('POST');
-    expect(new Headers(init.headers).get('content-type')).toBe('application/json');
-    expect(body).toEqual({ pledgeId: 'p1', amount: 50_000 });
-  });
-
-  it('leaves the amount out when none is given, so the API takes what is owed', async () => {
-    const fn = answer(json({ status: 'checkout', checkoutUrl: CHECKOUT }, 202));
-    await changiaCardCheckout(API, 'a b', { pledgeId: 'p1' });
-    const { url, body } = sent(fn);
-    expect(url).toBe(`${API}/changia/a%20b/card`);
-    expect(body).toEqual({ pledgeId: 'p1' });
-  });
-
+describe('a card checkout', () => {
   it('carries the refusal, with the balance the server holds', async () => {
     answer(
       json(
@@ -81,7 +62,7 @@ describe('changiaCardCheckout', () => {
         409,
       ),
     );
-    expect(await changiaCardCheckout(API, 's', { pledgeId: 'p1', amount: 50_000 })).toEqual({
+    expect(await inviteCardCheckout(API, 's', 50_000)).toEqual({
       ok: false,
       status: 409,
       code: 'AMOUNT_ABOVE_OUTSTANDING',
@@ -92,7 +73,7 @@ describe('changiaCardCheckout', () => {
 
   it('carries a refusal with no balance', async () => {
     answer(json({ code: 'CARD_NOT_OFFERED', message: 'Card payment is not available right now. Pay by mobile money.' }, 409));
-    expect(await changiaCardCheckout(API, 's', { pledgeId: 'p1' })).toEqual({
+    expect(await inviteCardCheckout(API, 's', 50_000)).toEqual({
       ok: false,
       status: 409,
       code: 'CARD_NOT_OFFERED',
@@ -102,22 +83,22 @@ describe('changiaCardCheckout', () => {
 
   it('tolerates a refusal that is not JSON', async () => {
     answer(new Response('Bad Gateway', { status: 502 }));
-    expect(await changiaCardCheckout(API, 's', { pledgeId: 'p1' })).toEqual({ ok: false, status: 502 });
+    expect(await inviteCardCheckout(API, 's', 50_000)).toEqual({ ok: false, status: 502 });
   });
 
   it('reports a network failure as status 0', async () => {
     answer(new TypeError('Failed to fetch'));
-    expect(await changiaCardCheckout(API, 's', { pledgeId: 'p1' })).toEqual({ ok: false, status: 0 });
+    expect(await inviteCardCheckout(API, 's', 50_000)).toEqual({ ok: false, status: 0 });
   });
 
   it('refuses a checkout link that is not http(s)', async () => {
     answer(json({ status: 'checkout', checkoutUrl: 'javascript:alert(1)' }, 202));
-    expect(await changiaCardCheckout(API, 's', { pledgeId: 'p1' })).toEqual({ ok: false, status: 202 });
+    expect(await inviteCardCheckout(API, 's', 50_000)).toEqual({ ok: false, status: 202 });
   });
 
   it('refuses a checkout link that does not parse', async () => {
     answer(json({ status: 'checkout', checkoutUrl: 'not a url' }, 202));
-    expect(await changiaCardCheckout(API, 's', { pledgeId: 'p1' })).toEqual({ ok: false, status: 202 });
+    expect(await inviteCardCheckout(API, 's', 50_000)).toEqual({ ok: false, status: 202 });
   });
 });
 
