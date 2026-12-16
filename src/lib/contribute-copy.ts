@@ -110,6 +110,9 @@ const en = {
   offline: 'We could not reach the server. Please check your connection.',
   wrong: 'Something went wrong. Please try again in a moment.',
   tooMany: 'That is a lot of tries. Please wait a little and try again.',
+  stillOut: (t: string) =>
+    `A payment request is already on a phone. Approve it there, or start another in ${t}. This keeps you from paying twice.`,
+  alreadyStarting: 'This payment is already being started. Please wait a moment.',
   smallest: (n: string) => `The smallest amount is ${n}.`,
   largest: (n: string) => `The largest amount is ${n}.`,
   onlyOwed: (n: string) => `Only ${n} is still to pay.`,
@@ -234,6 +237,9 @@ const sw: Copy = {
   offline: 'Hatukuweza kufika kwenye seva. Tafadhali angalia mtandao wako.',
   wrong: 'Kuna hitilafu imetokea. Tafadhali jaribu tena baada ya muda mfupi.',
   tooMany: 'Umejaribu mara nyingi. Tafadhali subiri kidogo kisha ujaribu tena.',
+  stillOut: (t) =>
+    `Tayari kuna ombi la malipo kwenye simu. Liidhinishe hapo, au anza jingine baada ya ${t}. Hii inakukinga usilipe mara mbili.`,
+  alreadyStarting: 'Malipo haya tayari yameanza. Tafadhali subiri kidogo.',
   smallest: (n) => `Kiasi cha chini ni ${n}.`,
   largest: (n) => `Kiasi cha juu ni ${n}.`,
   onlyOwed: (n) => `Kilichobaki ni ${n} tu.`,

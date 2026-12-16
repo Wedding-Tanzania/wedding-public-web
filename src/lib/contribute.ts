@@ -81,7 +81,7 @@ export interface PaymentProgress {
 
 export type Reply<T> =
   | { ok: true; data: T }
-  | { ok: false; status: number; code?: string; message?: string; outstanding?: number };
+  | { ok: false; status: number; code?: string; message?: string; outstanding?: number; retryAfterSeconds?: number };
 
 /** One call. A dropped connection is status 0, never an exception. */
 export async function call<T>(url: string, body?: unknown, get: typeof fetch = fetch): Promise<Reply<T>> {
@@ -99,7 +99,7 @@ export async function call<T>(url: string, body?: unknown, get: typeof fetch = f
   const data = (await res.json().catch(() => ({}))) as {
     code?: string;
     message?: string;
-    details?: { outstanding?: number };
+    details?: { outstanding?: number; retryAfterSeconds?: number };
   };
   if (res.ok) return { ok: true, data: data as T };
   return {
@@ -108,6 +108,7 @@ export async function call<T>(url: string, body?: unknown, get: typeof fetch = f
     ...(typeof data.code === 'string' ? { code: data.code } : {}),
     ...(typeof data.message === 'string' ? { message: data.message } : {}),
     ...(typeof data.details?.outstanding === 'number' ? { outstanding: data.details.outstanding } : {}),
+    ...(typeof data.details?.retryAfterSeconds === 'number' ? { retryAfterSeconds: data.details.retryAfterSeconds } : {}),
   };
 }
 

@@ -183,6 +183,8 @@ export function PersonalPage({ code }: { code: string }) {
         return setError(t.onlyOwed(tsh(res.outstanding)));
       }
       if (res.code === 'PLEDGE_SETTLED') return void load();
+      if (res.code === 'PROMPT_WAITING') return setError(t.stillOut(countdown(res.retryAfterSeconds ?? 60)));
+      if (res.code === 'PAYMENT_STARTING') return setError(t.alreadyStarting);
       if (res.status === 0) return setError(t.offline);
       if (res.status === 429) return setError(t.tooMany);
       if (res.code === 'INVALID_PHONE') return setError(t.badPhone);
