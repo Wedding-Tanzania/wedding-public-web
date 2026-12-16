@@ -26,6 +26,17 @@ export interface Place {
   mapUrl?: string;
 }
 
+/** One payment, as its receipt shows it. */
+export interface Payment {
+  amount: number;
+  at: string;
+  how: 'mobile_money' | 'card' | 'cash' | 'bank' | 'other';
+  network?: string;
+  phoneEnding?: string;
+  reference: string;
+  transactionId?: string;
+}
+
 export interface ContributeView {
   state: 'balance' | 'none' | 'paid';
   firstName: string;
@@ -42,7 +53,8 @@ export interface ContributeView {
   paymentMethods: PayMethod[];
   accounts: PublicCollectionAccount[];
   paymentChannels: PaymentChannel[];
-  wedding: { ceremony?: Place; reception?: Place; pageUrl?: string };
+  wedding: { ceremony?: Place; reception?: Place; pageUrl?: string; wishesUrl?: string };
+  payments: Payment[];
   slug: string | null;
   proofUpload: boolean;
 }
@@ -74,6 +86,8 @@ export interface PaymentProgress {
   state: 'waiting' | 'paid' | 'failed' | 'no_answer';
   confirming: boolean;
   failure?: Failure;
+  /** Once it is paid. */
+  receipt?: Payment;
   pledged: number;
   paid: number;
   balance: number;
