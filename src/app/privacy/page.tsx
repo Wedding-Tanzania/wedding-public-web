@@ -8,7 +8,7 @@ export const metadata = {
     'How Wedding by Lockwood collects, uses, and protects personal information for couples, vendors, and guests.',
 };
 
-const LAST_UPDATED = '26 October 2026';
+const LAST_UPDATED = '7 December 2026';
 
 export default function PrivacyPage() {
   return (
@@ -64,6 +64,18 @@ export default function PrivacyPage() {
                 contacts you pick: their name and phone number. We use them only to build your
                 guest list and send the invitations you ask us to send, never for marketing, and
                 we never read the rest of your address book.
+              </li>
+              <li>
+                <span className="text-ink-1 font-medium">Google Contacts:</span> on the web, you can
+                choose Import from Google Contacts on the People screen. Google then asks whether
+                Wedding by Lockwood may see your contacts (read only). If you allow it, we read your
+                Google contacts once: their names, phone numbers, email addresses and the names of
+                your contact groups. We show them only to you so you can pick guests, and we save
+                only the people you pick. How we handle this data is set out in{' '}
+                <a className="text-herb-700 underline" href="#google-user-data">
+                  Google user data
+                </a>{' '}
+                below.
               </li>
               <li>
                 <span className="text-ink-1 font-medium">Location:</span> the app does not use
@@ -158,7 +170,7 @@ export default function PrivacyPage() {
                     ['Cloudflare', 'CDN, DDoS protection, DNS, and storage of the photos and files you upload (R2)', 'Global'],
                     ['DigitalOcean', 'Hosting of our API servers', 'EU'],
                     ['Netlify', 'Web application hosting', 'EU / US'],
-                    ['Google and Apple', 'Receive a sign-in request when you choose Continue with Google or Sign in with Apple, and return your name and email', 'Global'],
+                    ['Google and Apple', 'Receive a sign-in request when you choose Continue with Google or Sign in with Apple, and return your name and email. When you choose Import from Google Contacts, Google sends us the contacts you allowed us to read, for that one import', 'Global'],
                   ].map(([who, what, where]) => (
                     <tr key={who} className="border-t border-bordr">
                       <td className="p-4 text-ink-1 font-medium">{who}</td>
@@ -173,6 +185,78 @@ export default function PrivacyPage() {
               Each provider receives only the data it needs and is bound to protect it at least as
               well as we do. We do not sell personal information and we do not share it with
               advertisers.
+            </p>
+          </div>
+
+          <div id="google-user-data">
+            <h2 className="font-sans text-2xl text-herb-900">Google user data</h2>
+            <p className="mt-3">
+              This section covers the data we receive from your Google account when you sign in
+              with Google or choose Import from Google Contacts.
+            </p>
+            <ul className="mt-4 space-y-2 list-disc pl-6 marker:text-herb-600">
+              <li>
+                <span className="text-ink-1 font-medium">What we access.</span> Signing in with
+                Google gives us your name, email address and profile photo. Import from Google
+                Contacts asks Google for read-only access to your contacts
+                (contacts.readonly), and only at the moment you press it: never when you sign in.
+                From your contacts we read names, phone numbers, email addresses and contact group
+                names. We never change, add or delete anything in your Google account.
+              </li>
+              <li>
+                <span className="text-ink-1 font-medium">How we use it.</span> Only to show you
+                your own contacts so you can choose guests, to compare the people you choose with
+                your guest list (matching by phone number, so nobody is added twice), and to add
+                or update the people you confirm. We do not use Google user data for advertising,
+                we do not sell it, and we do not use it to develop, improve or train artificial
+                intelligence or machine learning models.
+              </li>
+              <li>
+                <span className="text-ink-1 font-medium">How we store it.</span> We do not keep
+                any Google access token or refresh token for your contacts. Your permission is used
+                for one read and then handed back to Google straight away (revoked), so the next
+                import asks you again. The list of contacts you pick from is held on our servers
+                for at most 15 minutes, and is deleted sooner when you close the import. The people you choose to save become ordinary guest list entries
+                and follow the retention rules in section 6. Contacts you did not pick are not
+                kept.
+              </li>
+              <li>
+                <span className="text-ink-1 font-medium">Who we share it with.</span> Nobody. The
+                guests you save are handled like any other guest you add: their name and number go
+                to our SMS and WhatsApp providers only when you send them an invitation or
+                message. Lockwood staff do not look at your Google contacts unless you ask us to
+                for support, it is needed for security, or the law requires it.
+              </li>
+              <li>
+                <span className="text-ink-1 font-medium">Your control.</span> You can remove
+                Wedding by Lockwood&apos;s access to your Google account at any time at{' '}
+                <a
+                  className="text-herb-700 underline"
+                  href="https://myaccount.google.com/permissions"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  myaccount.google.com/permissions
+                </a>
+                , and delete guests from your list in the app. To have everything deleted, see{' '}
+                <Link href="/delete-account" className="text-herb-700 underline">
+                  Delete your account
+                </Link>
+                .
+              </li>
+            </ul>
+            <p className="mt-4">
+              Wedding by Lockwood&apos;s use and transfer to any other app of information received
+              from Google APIs will adhere to the{' '}
+              <a
+                className="text-herb-700 underline"
+                href="https://developers.google.com/terms/api-services-user-data-policy"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Google API Services User Data Policy
+              </a>
+              , including the Limited Use requirements.
             </p>
           </div>
 
