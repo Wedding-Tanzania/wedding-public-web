@@ -184,6 +184,7 @@ export function PersonalPage({ code }: { code: string }) {
       }
       if (res.code === 'PLEDGE_SETTLED') return void load();
       if (res.code === 'PROMPT_WAITING') return setError(t.stillOut(countdown(res.retryAfterSeconds ?? 60)));
+      if (res.code === 'PAYMENT_CONFIRMING') return setError(t.beingConfirmed);
       if (res.code === 'PAYMENT_STARTING') return setError(t.alreadyStarting);
       if (res.status === 0) return setError(t.offline);
       if (res.status === 429) return setError(t.tooMany);

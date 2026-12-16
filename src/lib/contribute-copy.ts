@@ -112,6 +112,7 @@ const en = {
   tooMany: 'That is a lot of tries. Please wait a little and try again.',
   stillOut: (t: string) =>
     `A payment request is already on a phone. Approve it there, or start another in ${t}. This keeps you from paying twice.`,
+  beingConfirmed: 'A payment of yours has gone through and is being confirmed. Please open this page again in a few minutes before paying more.',
   alreadyStarting: 'This payment is already being started. Please wait a moment.',
   smallest: (n: string) => `The smallest amount is ${n}.`,
   largest: (n: string) => `The largest amount is ${n}.`,
@@ -239,6 +240,7 @@ const sw: Copy = {
   tooMany: 'Umejaribu mara nyingi. Tafadhali subiri kidogo kisha ujaribu tena.',
   stillOut: (t) =>
     `Tayari kuna ombi la malipo kwenye simu. Liidhinishe hapo, au anza jingine baada ya ${t}. Hii inakukinga usilipe mara mbili.`,
+  beingConfirmed: 'Malipo yako yamepita na yanathibitishwa. Tafadhali fungua ukurasa huu tena baada ya dakika chache kabla ya kulipa zaidi.',
   alreadyStarting: 'Malipo haya tayari yameanza. Tafadhali subiri kidogo.',
   smallest: (n) => `Kiasi cha chini ni ${n}.`,
   largest: (n) => `Kiasi cha juu ni ${n}.`,
