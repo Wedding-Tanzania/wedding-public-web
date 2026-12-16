@@ -26,6 +26,7 @@ describe('a card payment that went to the bank', () => {
   it('finds the link it came from by our reference, and no other', () => {
     const s = memory();
     rememberTrip('AbCdEfGh', active('W1-A'), NOW, s);
+    expect(tripFor(null, NOW, s)?.code).toBe('AbCdEfGh');
     rememberTrip('ZyXwVuTs', active('W1-B'), NOW, s);
     expect(tripFor('W1-A', NOW, s)?.code).toBe('AbCdEfGh');
     expect(tripFor('W1-B', NOW, s)?.code).toBe('ZyXwVuTs');

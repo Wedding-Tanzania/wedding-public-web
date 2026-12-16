@@ -76,13 +76,30 @@ export function rememberTrip(code: string, active: Active, now = Date.now(), sto
   }, undefined);
 }
 
-export function tripFor(reference: string | null, now = Date.now(), store?: Store): CardTrip | null {
-  if (reference === null || reference === '') return null;
+function readTrip(s: Store, key: string, now: number): CardTrip | null {
   return quietly(() => {
-    const raw = (store ?? local()).getItem(TRIP + reference);
+    const raw = s.getItem(key);
     if (raw === null) return null;
     const trip = JSON.parse(raw) as CardTrip;
     return typeof trip.code === 'string' && now - trip.at <= TRIP_KEPT_MS ? trip : null;
+  }, null);
+}
+
+/**
+ * The trip with this reference. Malipopay leaves the reference out when it
+ * could not look the payment up, so a phone with one trip only is that one.
+ */
+export function tripFor(reference: string | null, now = Date.now(), store?: Store): CardTrip | null {
+  return quietly(() => {
+    const s = store ?? local();
+    if (reference !== null && reference !== '') return readTrip(s, TRIP + reference, now);
+    const all: CardTrip[] = [];
+    for (let i = 0; i < s.length; i += 1) {
+      const key = s.key(i);
+      const trip = key !== null && key.startsWith(TRIP) ? readTrip(s, key, now) : null;
+      if (trip !== null) all.push(trip);
+    }
+    return all.length === 1 ? (all[0] ?? null) : null;
   }, null);
 }
 
