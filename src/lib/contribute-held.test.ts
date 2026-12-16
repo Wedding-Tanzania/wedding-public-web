@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TRIP_KEPT_MS, afterTrip, forgetTrip, rememberTrip, tripFor, type Active } from './contribute-held';
+import { TRIP_KEPT_MS, afterTrip, rememberTrip, tripFor, type Active } from './contribute-held';
 
 const memory = () => {
   const m = new Map<string, string>();
@@ -39,8 +39,6 @@ describe('a card payment that went to the bank', () => {
     expect(tripFor('W1-A', later, s)).toBeNull();
     rememberTrip('AbCdEfGh', active('W1-B'), later, s);
     expect(s.length).toBe(1);
-    forgetTrip('W1-B', s);
-    expect(s.length).toBe(0);
   });
   it('survives a browser that keeps nothing, or keeps rubbish', () => {
     const s = memory();
@@ -54,8 +52,10 @@ describe('a card payment that went to the bank', () => {
     const trip = { code: 'AbCdEfGh', active: active('W1-A'), at: NOW };
     expect(afterTrip('?ref=ML1&status=successful&order=W1-A', trip)).toEqual({
       path: '/c/AbCdEfGh',
-      wait: { ...trip.active, status: 'waiting' },
+      wait: { ...trip.active, status: 'waiting', unsure: false },
     });
+    expect(afterTrip('?status=pending&order=W1-A', trip).wait?.unsure).toBe(true);
+    expect(afterTrip('?order=W1-A', trip).wait?.unsure).toBe(true);
     expect(afterTrip('?status=cancelled&order=W1-A', trip)).toEqual({ path: '/c/AbCdEfGh', wait: null });
   });
 });

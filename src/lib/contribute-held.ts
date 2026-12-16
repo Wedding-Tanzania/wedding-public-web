@@ -10,6 +10,8 @@ export interface Ask {
 }
 export interface Active extends StartedPayment {
   ask: Ask;
+  /** Back from the bank with no clear answer: nothing may say it went through. */
+  unsure?: boolean;
 }
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
@@ -84,19 +86,16 @@ export function tripFor(reference: string | null, now = Date.now(), store?: Stor
   }, null);
 }
 
-export function forgetTrip(reference: string, store?: Store): void {
-  quietly(() => (store ?? local()).removeItem(TRIP + reference), undefined);
-}
-
 /**
  * What to open for a payer Malipopay has sent back. Unless they gave up, the
  * payment is held as one being confirmed, so their page asks our own server:
- * the word in the address is never taken as proof of payment.
+ * the word in the address is never taken as proof of payment. It is kept after
+ * use: Back, or the other tab of two, must find the way home as well.
  */
 export function afterTrip(search: string, trip: CardTrip): { path: string; wait: Active | null } {
-  const gaveUp = new URLSearchParams(search).get('status') === 'cancelled';
+  const status = new URLSearchParams(search).get('status');
   return {
     path: `/c/${encodeURIComponent(trip.code)}`,
-    wait: gaveUp ? null : { ...trip.active, status: 'waiting' },
+    wait: status === 'cancelled' ? null : { ...trip.active, status: 'waiting', unsure: status !== 'successful' },
   };
 }

@@ -16,7 +16,7 @@ import {
   type StartedPayment,
 } from '@/lib/contribute';
 import { COPY } from '@/lib/contribute-copy';
-import { forgetTrip, held, hold, rememberTrip, type Active, type Ask } from '@/lib/contribute-held';
+import { held, hold, rememberTrip, type Active, type Ask } from '@/lib/contribute-held';
 import { formatAmountInput, parseAmountInput, tsh } from '@/lib/money';
 import type { PayMethod } from '@/lib/payments';
 import { normalizeTzPhone } from '@/lib/phone';
@@ -128,7 +128,6 @@ export function PersonalPage({ code }: { code: string }) {
         // A card payer may still be typing, or trying a second card in the frame.
         if (state === 'paid' || (screen === 'waiting' && state !== 'waiting')) {
           hold(code, null);
-          forgetTrip(res.data.reference);
           void load();
           show(state === 'paid' ? 'paid' : 'failed');
           return;
@@ -240,6 +239,8 @@ export function PersonalPage({ code }: { code: string }) {
   }
 
   const confirming = screen === 'waiting' && (progress?.confirming === true || active?.ask.method === 'card');
+  // Back from the bank without a clear yes: our own server's word decides.
+  const unsure = active?.unsure === true && progress?.confirming !== true;
   useEffect(() => {
     setSlow(false);
     if (!confirming) return undefined;
@@ -327,7 +328,7 @@ export function PersonalPage({ code }: { code: string }) {
     if (screen === 'waiting' && active !== null) {
       return (
         <>
-          <Outcome mark={confirming ? 'done' : 'phone'} title={confirming ? t.confirming : t.checkPhone}>
+          <Outcome mark={confirming ? 'done' : 'phone'} title={confirming ? (unsure ? t.checking : t.confirming) : t.checkPhone}>
             {!confirming && (
               <>
                 {t.enterPin(tsh(active.amount))} {active.phoneEnding !== undefined && t.onNumber(active.phoneEnding)}
@@ -345,7 +346,7 @@ export function PersonalPage({ code }: { code: string }) {
             <>
               {slow && (
                 <p role="status" className="mt-5 text-[15.5px] leading-relaxed text-ink-1">
-                  {t.slow}
+                  {unsure ? t.slowUnsure : t.slow}
                 </p>
               )}
               <NextSteps title={t.next} steps={steps} />
