@@ -72,7 +72,7 @@ export function CardFrame({
             src={embedUrl}
             title={copy.card}
             allow="payment"
-            className={full ? 'fixed inset-0 z-50 h-[100dvh] w-screen bg-paper' : 'block w-full rounded-[8px]'}
+            className={full ? 'fixed inset-0 z-50 h-[100dvh] w-screen bg-paper' : 'relative block w-full rounded-[8px]'}
             style={full ? undefined : { height }}
           />
         </div>
