@@ -234,6 +234,16 @@ const MARK = {
       </>
     ),
   },
+  clock: {
+    bg: 'bg-linen',
+    ink: '#4A5840',
+    path: (
+      <>
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 7.5V12l3 2" />
+      </>
+    ),
+  },
   alert: { bg: 'bg-due-bg', ink: '#8E5429', path: <path d="M12 7v6M12 17v.01" /> },
   link: {
     bg: 'bg-linen',
