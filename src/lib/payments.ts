@@ -84,21 +84,6 @@ async function postForCheckout(url: string, body: Record<string, unknown>): Prom
   };
 }
 
-/**
- * A card checkout for a pledge on the public michango page. Leave `amount`
- * out and the API charges what is still owed.
- */
-export function changiaCardCheckout(
-  apiBase: string,
-  slug: string,
-  input: { pledgeId: string; amount?: number },
-): Promise<CheckoutResult> {
-  return postForCheckout(`${apiBase}/changia/${encodeURIComponent(slug)}/card`, {
-    pledgeId: input.pledgeId,
-    ...(input.amount !== undefined ? { amount: input.amount } : {}),
-  });
-}
-
 /** A card checkout from a personal invitation. A card rings nobody, so no phone. */
 export function inviteCardCheckout(apiBase: string, token: string, amount: number): Promise<CheckoutResult> {
   return postForCheckout(`${apiBase}/rsvp/${encodeURIComponent(token)}/contribute`, { amount, method: 'card' });

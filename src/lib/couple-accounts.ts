@@ -7,7 +7,6 @@
  * card options.
  */
 import type { PublicCollectionAccount } from './invite/types';
-import { payOptions } from './payments';
 
 export type AccountRail = 'mpesa' | 'tigo' | 'bank' | 'other';
 
@@ -37,13 +36,4 @@ export function accountCard(a: PublicCollectionAccount): AccountCard {
   if (a.accountName.trim() !== '') rows.push({ label: k.name, value: a.accountName.trim() });
   rows.push({ label: k.number, value: a.number });
   return { title: own.trim() !== '' ? own.trim().toUpperCase() : k.title, rail: k.rail, rows };
-}
-
-/**
- * Whether a guest can pay on the page itself (a push to their phone, or a
- * card). False for a wedding that has not switched online payment on: the
- * page then only records the pledge and shows the couple's accounts.
- */
-export function takesPaymentHere(ctx: { stkAvailable: boolean; paymentMethods?: readonly string[] | null }): boolean {
-  return payOptions(ctx.paymentMethods, ctx.stkAvailable).length > 0;
 }

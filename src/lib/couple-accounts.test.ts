@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountCard, takesPaymentHere } from './couple-accounts';
+import { accountCard } from './couple-accounts';
 
 const base = { label: '', accountName: '', bankName: null, showToGuests: true };
 
@@ -38,16 +38,5 @@ describe('accountCard', () => {
 
   it('calls a Lipa Namba what it is', () => {
     expect(accountCard({ ...base, kind: 'lipa_namba', number: '556677' }).rows).toEqual([{ label: 'Lipa Namba', value: '556677' }]);
-  });
-});
-
-describe('takesPaymentHere', () => {
-  it('is false for a wedding that has not switched online payment on', () => {
-    expect(takesPaymentHere({ stkAvailable: false, paymentMethods: ['mobile_money'] })).toBe(false);
-    expect(takesPaymentHere({ stkAvailable: false })).toBe(false);
-  });
-  it('is true when a push or a card payment can be started', () => {
-    expect(takesPaymentHere({ stkAvailable: true, paymentMethods: ['mobile_money'] })).toBe(true);
-    expect(takesPaymentHere({ stkAvailable: false, paymentMethods: ['mobile_money', 'card'] })).toBe(true);
   });
 });
